@@ -59,17 +59,24 @@ main{max-width:520px;margin:0 auto;padding:18px 14px 44px}
 .rk .t{height:8px;margin-top:6px}.rk .t b{display:block;height:8px;border-radius:0 4px 4px 0;min-width:2px}
 .note{font-size:12px;color:var(--ink2);padding:0 6px;margin:0 0 6px}
 .warn{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:500;margin:0 0 12px}
-</style></head><body><main id="app"><div class="warn">불러오는 중입니다.</div></main><script>const DATA_URL="https://raw.githubusercontent.com/Andrew8912/r-29cbdf/live/data.enc";
+</style></head><body><main id="app"><div class="warn">불러오는 중입니다.</div></main><script>const DATA_URL="https://raw.githubusercontent.com/Andrew8912/r-29cbdf/live/data.enc",API_URL="https://api.github.com/repos/Andrew8912/r-29cbdf/contents/data.enc?ref=live";
 const app=document.getElementById('app');let shown=false;
 function msg(t){app.innerHTML='<div class="warn">'+t+'</div>';}
 function b64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+async function getData(){
+  if(API_URL){try{
+    const r=await fetch(API_URL+'&t='+Date.now(),{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json'}});
+    if(r.ok)return await r.json();
+  }catch(e){}}
+  const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('http '+r.status);
+  return await r.json();
+}
 async function load(){
   const m=location.hash.match(/k=([A-Za-z0-9_-]{43})/);
   if(!m){msg('주소가 올바르지 않습니다. 받은 주소 전체로 다시 열어 주세요.');return;}
   try{
-    const r=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});
-    if(!r.ok)throw new Error('http '+r.status);
-    const j=await r.json();
+    const j=await getData();
     const key=await crypto.subtle.importKey('raw',b64(m[1]),'AES-GCM',false,['decrypt']);
     const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.iv)},key,b64(j.ct));
     const d=JSON.parse(new TextDecoder().decode(pt));
@@ -80,6 +87,6 @@ async function load(){
     if(!shown)msg(e&&e.name==='OperationError'?'주소가 올바르지 않습니다. 받은 주소 전체로 다시 열어 주세요.':'값을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
   }
 }
-load();setInterval(load,300000);
+load();setInterval(load,180000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
 </script></body></html>
